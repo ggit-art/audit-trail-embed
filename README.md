@@ -101,7 +101,7 @@ Every ATEP record SHALL include a protocol version identifier.
 
 Example:
 
-Protocol-Version: 0.1.0
+Protocol-Version: v1.0.
 
 Version identifiers SHALL follow Semantic Versioning (MAJOR.MINOR.PATCH).
 
@@ -113,4 +113,4 @@ Patch versions SHALL NOT alter normative protocol behavior.
 
 ---
 
-End of ATEP Specification — Sections 1–6 (Draft v0.1.0)
+End of ATEP Specification — Sections 1–6 V1.0
