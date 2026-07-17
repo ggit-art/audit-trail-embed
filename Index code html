@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>AUDIT TRAIL EMBED™ v1.1.0 — Node 2 of 8 | AI IDENTITY SUITE™</title>
+<meta name="description" content="Sovereign cryptographic audit logging for AI runtimes. QR receipt auto-issued on audit close. Node 2 of 8 in AI IDENTITY SUITE™ by G.DzubinskySnr · MintProofDAO™ Seal 436351437">
+<meta name="author" content="G.DzubinskySnr">
+<meta property="og:title" content="AUDIT TRAIL EMBED™ — Sovereign AI Audit Logging">
+<meta property="og:description" content="Cryptographic audit trail with SHA-256 + SHA-512 + TRUE Keccak-256. Node 2 of 8 | AI IDENTITY SUITE™">
+<style>
+  :root {
+    --bg:       #0a0a0f;
+    --surface:  #10101a;
+    --panel:    #14141f;
+    --border:   #1e1e2e;
+    --accent:   #00e5ff;
+    --accent2:  #7c3aed;
+    --gold:     #f59e0b;
+    --green:    #10b981;
+    --red:      #ef4444;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --mono:     'Courier New', Courier, monospace;
+    --sans:     -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCANLINE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,229,255,0.015) 2px,
+      rgba(0,229,255,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #0a0a0f 0%, #0d0d1a 50%, #0a0a0f 100%);
+    border-bottom: 1px solid var(--accent);
+    padding: 40px 20px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 60%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    filter: blur(1px);
+  }
+
+  .node-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 3px 12px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+
+  header h1 {
+    font-family: var(--mono);
+    font-size: clamp(22px, 5vw, 38px);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #fff;
+    text-shadow: 0 0 40px rgba(0,229,255,0.4);
+    margin-bottom: 8px;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .seal-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,229,255,0.06);
+    border: 1px solid rgba(0,229,255,0.2);
+    padding: 6px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+
+  .seal-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+  /* ── MAIN ── */
+  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+
+  /* ── SECTION ── */
+  section { margin-bottom: 40px; }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  h2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+
+  p { color: #94a3b8; margin-bottom: 10px; font-size: 14px; }
+
+  /* ── NODE MAP ── */
+  .node-map {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .node-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: border-color 0.2s;
+  }
+
+  .node-item.active {
+    border-color: var(--accent);
+    color: var(--text);
+    background: rgba(0,229,255,0.04);
+  }
+
+  .node-num {
+    font-size: 10px;
+    color: var(--accent);
+    min-width: 20px;
+    font-weight: 700;
+  }
+
+  /* ── CODE BLOCK ── */
+  .code-wrap {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    margin-bottom: 16px;
+  }
+
+  .code-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .copy-btn {
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.2);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 10px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: background 0.15s;
+  }
+
+  .copy-btn:hover { background: rgba(0,229,255,0.15); }
+  .copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+  pre {
+    padding: 16px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: #c9d1d9;
+    white-space: pre;
+  }
+
+  .kw  { color: #ff79c6; }
+  .fn  { color: #50fa7b; }
+  .st  { color: #f1fa8c; }
+  .cm  { color: #6272a4; }
+  .nu  { color: #bd93f9; }
+  .cl  { color: #8be9fd; }
+
+  /* ── CREDENTIAL BLOCK ── */
+  .cred-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--gold);
+    padding: 20px;
+  }
+
+  .cred-row {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    align-items: start;
+  }
+
+  .cred-key { color: var(--muted); letter-spacing: 0.08em; padding-top: 1px; }
+
+  .cred-val {
+    color: var(--text);
+    word-break: break-all;
+    background: rgba(255,255,255,0.03);
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+  }
+
+  .cred-val.accent { color: var(--accent); }
+  .cred-val.gold   { color: var(--gold); }
+  .cred-val.green  { color: var(--green); }
+
+  /* ── HASH BLOCK ── */
+  .hash-display {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .hash-row { margin-bottom: 10px; }
+  .hash-label { color: var(--muted); font-size: 10px; letter-spacing: 0.12em; margin-bottom: 3px; }
+  .hash-val { color: #a5f3fc; word-break: break-all; }
+
+  /* ── FEATURES ── */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .feature-card:hover { border-color: var(--accent2); }
+
+  .feature-icon {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent2);
+    letter-spacing: 0.12em;
+    margin-bottom: 6px;
+  }
+
+  .feature-title { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+  .feature-desc  { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* ── SIP-001 BANNER ── */
+  .sip-banner {
+    background: rgba(239,68,68,0.06);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-left: 3px solid var(--red);
+    padding: 16px 20px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.8;
+    color: #fca5a5;
+    letter-spacing: 0.04em;
+  }
+
+  .sip-title {
+    color: var(--red);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+
+  /* ── INSTALL BAR ── */
+  .install-bar {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .install-label {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    letter-spacing: 0.08em;
+  }
+
+  .install-cmd {
+    flex: 1;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green);
+    letter-spacing: 0.04em;
+  }
+
+  .install-copy {
+    background: rgba(16,185,129,0.08);
+    border: none;
+    border-left: 1px solid var(--border);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: background 0.15s;
+  }
+
+  .install-copy:hover { background: rgba(16,185,129,0.15); }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 32px 20px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 2;
+  }
+
+  footer .eternal {
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    font-size: 12px;
+    margin-top: 12px;
+    font-weight: 700;
+  }
+
+  /* ── MOBILE ── */
+  @media (max-width: 600px) {
+    .cred-row { grid-template-columns: 1fr; }
+    .cred-key { margin-bottom: 2px; }
+    pre { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="node-tag">Node 2 of 8 &nbsp;|&nbsp; AI IDENTITY SUITE™</div>
+  <h1>AUDIT TRAIL <span>EMBED™</span></h1>
+  <div class="subtitle">Sovereign Cryptographic Audit Logging for AI Runtimes</div>
+  <div class="seal-badge">
+    <span class="seal-dot"></span>
+    MintProofDAO™ Seal: 436351437 &nbsp;·&nbsp; v1.1.0 &nbsp;·&nbsp; ACTIVE
+  </div>
+</header>
+
+<main>
+
+  <!-- OVERVIEW -->
+  <section>
+    <div class="section-label">Overview</div>
+    <h2>Cryptographic audit logging. QR receipt on close. Zero trust.</h2>
+    <p>AUDIT TRAIL EMBED™ stamps every AI runtime event with SHA-256, SHA-512, and TRUE Keccak-256 (Ethereum EIP-55 compliant), producing an immutable, chain-verifiable record of every actor, action, and resource interaction.</p>
+    <p>v1.1.0 — QR Audit Receipt automatically issued on session close. Append-only. Merkle chain-hashed. Pure Python QR SVG encoder (zero dependencies). FastAPI middleware included. MintProofDAO™ Seal 436351437 embedded in every artifact.</p>
+  </section>
+
+  <!-- INSTALL -->
+  <section>
+    <div class="section-label">Installation</div>
+    <div class="install-bar" style="margin-bottom:10px;">
+      <div class="install-label">pip</div>
+      <div class="install-cmd">pip install pysha3</div>
+      <button class="install-copy" onclick="copyText('pip install pysha3', this)">COPY</button>
+    </div>
+    <div class="install-bar">
+      <div class="install-label">git</div>
+      <div class="install-cmd">git clone https://github.com/george587-blip/audit-trail-embed.git</div>
+      <button class="install-copy" onclick="copyText('git clone https://github.com/george587-blip/audit-trail-embed.git', this)">COPY</button>
+    </div>
+  </section>
+
+  <!-- NODE MAP -->
+  <section>
+    <div class="section-label">Architecture</div>
+    <h2>AI IDENTITY SUITE™ — 8-Node Stack</h2>
+    <div class="node-map">
+      <div class="node-item"><span class="node-num">01</span> ZERO TRUST VERIFIER™</div>
+      <div class="node-item active"><span class="node-num">02</span> AUDIT TRAIL EMBED™</div>
+      <div class="node-item"><span class="node-num">03</span> DWTL™</div>
+      <div class="node-item"><span class="node-num">04</span> QUITNLOCK™</div>
+      <div class="node-item"><span class="node-num">05</span> OS KERNEL™</div>
+      <div class="node-item"><span class="node-num">06</span> IMEI BOND™</div>
+      <div class="node-item"><span class="node-num">07</span> IP ADDRESS™</div>
+      <div class="node-item"><span class="node-num">08</span> GEO LOCK™</div>
+    </div>
+  </section>
+
+  <!-- QR RECEIPT SECTION -->
+  <section>
+    <div class="section-label">QR Audit Receipt — v1.1.0</div>
+    <h2>Sovereign confirmation. Auto-issued. Scannable.</h2>
+    <p>Every completed AI audit session automatically generates a light-mode, mobile-friendly QR receipt (max-width 420px, portrait). The QR encodes the session fingerprint, chain hash, entry count, MintProofDAO™ Seal 436351437, and wallet identifiers. The receipt HTML is IPFS-pinneable, print-ready, and Vercel/Netlify deployable.</p>
+    <div class="code-wrap" style="margin-top:14px;">
+      <div class="code-header">
+        <span>QR Receipt — Auto-issued on save()</span>
+        <button class="copy-btn" onclick="copyCode('snippet-receipt', this)">COPY</button>
+      </div>
+      <pre id="snippet-receipt"><span class="cl">from</span> <span class="fn">audit_trail_embed</span> <span class="cl">import</span> AuditTrail
+
+<span class="cm"># auto_receipt=True (default) — receipt issued alongside JSON on save()</span>
+trail = <span class="fn">AuditTrail</span>(session_id=<span class="st">"session-001"</span>, auto_receipt=<span class="kw">True</span>)
+
+trail.<span class="fn">log</span>(actor=<span class="st">"user:alice"</span>, action=<span class="st">"INFERENCE"</span>, resource=<span class="st">"model:claude"</span>)
+trail.<span class="fn">log</span>(actor=<span class="st">"system"</span>,     action=<span class="st">"SEAL"</span>,      resource=<span class="st">"session:001"</span>)
+
+<span class="cm"># Saves: audit_output.json + audit_output_receipt.html</span>
+trail.<span class="fn">save</span>(<span class="st">"audit_output.json"</span>)
+
+<span class="cm"># Or generate receipt manually</span>
+receipt = trail.<span class="fn">generate_qr_receipt</span>()
+receipt.<span class="fn">save_html</span>(<span class="st">"my_receipt.html"</span>)   <span class="cm"># light-mode HTML</span>
+receipt.<span class="fn">save_svg</span>(<span class="st">"my_qr.svg"</span>)           <span class="cm"># raw QR SVG</span>
+<span class="fn">print</span>(receipt.<span class="fn">to_json</span>())                  <span class="cm"># full receipt JSON</span></pre>
+    </div>
+  </section>
+
+  <!-- SNIPPET — QUICKSTART -->
+  <section>
+    <div class="section-label">Published Snippet — Quick Start</div>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span>audit_trail_embed.py — Quick Start</span>
+        <button class="copy-btn" onclick="copyCode('snippet-quickstart', this)">COPY</button>
+      </div>
+      <pre id="snippet-quickstart"><span class="cl">from</span> <span class="fn">audit_trail_embed</span> <span class="cl">import</span> AuditTrail
+
+<span class="cm"># Initialize a session-scoped trail</span>
+trail = <span class="fn">AuditTrail</span>(session_id=<span class="st">"session-001"</span>)
+
+<span class="cm"># Log events</span>
+trail.<span class="fn">log</span>(
+    actor=<span class="st">"user:alice"</span>,
+    action=<span class="st">"AUTHENTICATE"</span>,
+    resource=<span class="st">"sovereign-workspace"</span>,
+    metadata={<span class="st">"method"</span>: <span class="st">"DID_SIGN"</span>, <span class="st">"jurisdiction"</span>: <span class="st">"EU/eIDAS"</span>},
+)
+
+trail.<span class="fn">log</span>(
+    actor=<span class="st">"ai-model:claude-sonnet"</span>,
+    action=<span class="st">"INFERENCE"</span>,
+    resource=<span class="st">"prompt:query-001"</span>,
+    metadata={<span class="st">"tokens_in"</span>: <span class="nu">128</span>, <span class="st">"tokens_out"</span>: <span class="nu">512</span>, <span class="st">"latency_ms"</span>: <span class="nu">310</span>},
+)
+
+<span class="cm"># Verify integrity of all entries</span>
+report = trail.<span class="fn">verify_all</span>()
+<span class="fn">print</span>(f<span class="st">"Entries: {report['total_entries']} | Passed: {report['passed']}"</span>)
+<span class="fn">print</span>(f<span class="st">"Chain hash: {trail.chain_hash()}"</span>)
+
+<span class="cm"># Export sealed JSON artifact</span>
+trail.<span class="fn">save</span>(<span class="st">"audit_output.json"</span>)</pre>
+    </div>
+  </section>
+
+  <!-- SNIPPET — FASTAPI -->
+  <section>
+    <div class="section-label">Published Snippet — FastAPI Middleware</div>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span>FastAPI Integration</span>
+        <button class="copy-btn" onclick="copyCode('snippet-fastapi', this)">COPY</button>
+      </div>
+      <pre id="snippet-fastapi"><span class="cl">from</span> <span class="fn">fastapi</span> <span class="cl">import</span> FastAPI
+<span class="cl">from</span> <span class="fn">audit_trail_embed</span> <span class="cl">import</span> AuditTrail, create_fastapi_middleware
+
+app = <span class="fn">FastAPI</span>()
+trail = <span class="fn">AuditTrail</span>(session_id=<span class="st">"api-session-001"</span>)
+
+<span class="cm"># Attach middleware — logs every request/response automatically</span>
+app.<span class="fn">add_middleware</span>(<span class="fn">create_fastapi_middleware</span>(trail))
+
+<span class="kw">@app.get</span>(<span class="st">"/health"</span>)
+<span class="kw">def</span> <span class="fn">health</span>():
+    <span class="kw">return</span> {<span class="st">"status"</span>: <span class="st">"ok"</span>, <span class="st">"seal"</span>: <span class="st">"436351437"</span>}
+
+<span class="kw">@app.get</span>(<span class="st">"/audit/export"</span>)
+<span class="kw">def</span> <span class="fn">export_trail</span>():
+    <span class="kw">return</span> trail.<span class="fn">export_dict</span>()
+
+<span class="kw">@app.get</span>(<span class="st">"/audit/verify"</span>)
+<span class="kw">def</span> <span class="fn">verify_trail</span>():
+    <span class="kw">return</span> trail.<span class="fn">verify_all</span>()</pre>
+    </div>
+  </section>
+
+  <!-- SNIPPET — HASH UTILS -->
+  <section>
+    <div class="section-label">Published Snippet — Hash Utilities</div>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span>Triple Hash — SHA-256 + SHA-512 + TRUE Keccak-256</span>
+        <button class="copy-btn" onclick="copyCode('snippet-hash', this)">COPY</button>
+      </div>
+      <pre id="snippet-hash"><span class="cl">from</span> <span class="fn">audit_trail_embed</span> <span class="cl">import</span> compute_triple_hash, keccak256_hex
+
+payload = <span class="st">"G.DzubinskySnr:MintProofDAO:436351437"</span>
+hashes = <span class="fn">compute_triple_hash</span>(payload)
+
+<span class="fn">print</span>(<span class="st">"SHA-256   :"</span>, hashes[<span class="st">"sha256"</span>])    <span class="cm"># 64 hex chars</span>
+<span class="fn">print</span>(<span class="st">"SHA-512   :"</span>, hashes[<span class="st">"sha512"</span>])    <span class="cm"># 128 hex chars</span>
+<span class="fn">print</span>(<span class="st">"Keccak-256:"</span>, hashes[<span class="st">"keccak256"</span>]) <span class="cm"># 64 hex chars — TRUE Keccak, not NIST SHA3</span>
+
+<span class="cm"># Single Keccak-256</span>
+k = <span class="fn">keccak256_hex</span>(<span class="st">"sovereign-payload"</span>)
+<span class="fn">print</span>(<span class="st">f"Keccak-256: {k}"</span>)  <span class="cm"># 64 untruncated hex chars</span></pre>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section>
+    <div class="section-label">Features</div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">HASH</div>
+        <div class="feature-title">Triple Hash Per Entry</div>
+        <div class="
