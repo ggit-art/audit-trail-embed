@@ -1,0 +1,16 @@
+# AUDIT TRAIL EMBED™ v1.1.0 — Dependencies
+# MintProofDAO™ Seal 436351437 | Author: G.DzubinskySnr
+
+# Core: zero external dependencies (Python stdlib only)
+# qr_engine.py is pure Python — no qrcode, no Pillow, no segno
+
+# TRUE Keccak-256 (Ethereum-compatible, EIP-0x01 padding)
+# Required for sovereign artifact hash compliance
+pysha3>=1.0.2
+
+# FastAPI middleware support (optional)
+fastapi>=0.110.0
+starlette>=0.36.0
+
+# Development / testing
+pytest>=8.0.0
