@@ -415,3 +415,15 @@ Royalties:        0x2260cDeDb644ADaEc54ff36d8C1EA83779256ab0
 
 SIP-001 ACTIVE — UNDELETABLE — ETERNAL
 ================================================================================
+Section F — Commercial License Requirement
+
+TIER 1  Developer Single Seat       EUR 490 one-time       No royalty
+TIER 2  Startup / Small Team        EUR 1,900 one-time     3% gross revenue/year
+TIER 3  Enterprise                  EUR 9,500 one-time     5% gross revenue/year
+TIER 4  AI Training Data            EUR 25,000 per run     10% model revenue (perpetual)
+TIER 5  NFT / Tokenization          EUR 15,000 per collection  15% primary + secondary (perpetual)
+
+Royalties Wallet: 0x2260cDeDb644ADaEc54ff36d8C1EA83779256ab0
+Payment Wallet:   0x9e223F20022580739060d5511445C727f51Ee81e
+Full terms: LICENSE-COMMERCIAL
+Contact: gdzubinskysnr@tuta.com
