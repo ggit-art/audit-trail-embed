@@ -1,0 +1,590 @@
+"""
+================================================================================
+AUDIT TRAIL EMBED™ — Node 2 of 8 | AI IDENTITY SUITE™
+================================================================================
+Author:         G.DzubinskySnr
+Organization:   Sovereign Architect Studio™
+DAO Governance: MintProofDAO™ | LedgerProofDAO™
+Seal:           436351437
+Wallet Primary: 0x9e223F20022580739060d5511445C727f51Ee81e
+Wallet Secondary: 0x65f01815D18787e975D3439f480d49e9cb8E98F2
+Royalties:      0x2260cDeDb644ADaEc54ff36d8C1EA83779256ab0
+License:        Apache-2.0 + Sovereign Addendum (Sections A–M)
+Rights:         ALL RIGHTS RESERVED · IP of G.DzubinskySnr · Sovereign Architect Studio™
+SIP-001:        Any artifact absent MintProofDAO™ Seal 436351437 or either wallet
+                is NULL AND VOID. NFT minting rights EXCLUSIVE to G.DzubinskySnr.
+                DAORevoke™ is the on-chain revocation instrument. UNDELETABLE. ETERNAL.
+================================================================================
+"""
+
+import base64
+import hashlib
+import json
+import os
+import time
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+# Internal QR engine (zero external dependencies)
+from qr_engine import encode_to_svg, encode_to_svg_base64
+
+# ---------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------
+SEAL            = "436351437"
+AUTHOR          = "G.DzubinskySnr"
+DAO             = "MintProofDAO™ | LedgerProofDAO™"
+WALLET_PRIMARY  = "0x9e223F20022580739060d5511445C727f51Ee81e"
+WALLET_SECONDARY= "0x65f01815D18787e975D3439f480d49e9cb8E98F2"
+ROYALTIES_WALLET= "0x2260cDeDb644ADaEc54ff36d8C1EA83779256ab0"
+NODE            = "Node 2 of 8 | AI IDENTITY SUITE™"
+VERSION         = "1.1.0"
+DOMAIN          = "aiidentitysuite.com"
+
+
+# ---------------------------------------------------------------------------
+# Hashing Utilities
+# ---------------------------------------------------------------------------
+
+def sha256_hex(data: str) -> str:
+    return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
+
+def sha512_hex(data: str) -> str:
+    return hashlib.sha512(data.encode("utf-8")).hexdigest()
+
+
+def keccak256_hex(data: str) -> str:
+    """
+    TRUE Keccak-256 (Ethereum EIP-55 / EIP-0x01 padding).
+    Requires pysha3: pip install pysha3
+    Falls back to sha3_256 with warning if unavailable.
+    """
+    try:
+        import sha3  # noqa: F401
+        k = hashlib.new("keccak_256")
+        k.update(data.encode("utf-8"))
+        return k.hexdigest()
+    except (ImportError, ValueError):
+        import warnings
+        warnings.warn(
+            "pysha3 not installed — falling back to NIST sha3_256 (NOT true Keccak-256). "
+            "Install pysha3 for compliant output.",
+            stacklevel=2,
+        )
+        return hashlib.sha3_256(data.encode("utf-8")).hexdigest()
+
+
+def compute_triple_hash(payload: str) -> Dict[str, str]:
+    return {
+        "sha256":    sha256_hex(payload),
+        "sha512":    sha512_hex(payload),
+        "keccak256": keccak256_hex(payload),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Audit Entry
+# ---------------------------------------------------------------------------
+
+class AuditEntry:
+    """
+    Single immutable audit event sealed with SHA-256 / SHA-512 / Keccak-256.
+
+    Fields
+    ------
+    event_id      : UUID4
+    timestamp_utc : ISO-8601 UTC
+    actor         : who/what triggered the event
+    action        : verb describing the operation
+    resource      : target resource identifier
+    metadata      : arbitrary key/value context
+    hashes        : triple hash of the canonical payload
+    seal          : MintProofDAO™ Seal 436351437
+    """
+
+    def __init__(self, actor: str, action: str, resource: str,
+                 metadata: Optional[Dict[str, Any]] = None) -> None:
+        self.event_id      = str(uuid.uuid4())
+        self.timestamp_utc = datetime.now(timezone.utc).isoformat()
+        self.actor         = actor
+        self.action        = action
+        self.resource      = resource
+        self.metadata      = metadata or {}
+        self.seal          = SEAL
+        self.author        = AUTHOR
+        self.wallet_primary   = WALLET_PRIMARY
+        self.wallet_secondary = WALLET_SECONDARY
+        self.hashes        = compute_triple_hash(self._canonical_payload())
+
+    def _canonical_payload(self) -> str:
+        return json.dumps({
+            "event_id":         self.event_id,
+            "timestamp_utc":    self.timestamp_utc,
+            "actor":            self.actor,
+            "action":           self.action,
+            "resource":         self.resource,
+            "metadata":         self.metadata,
+            "seal":             self.seal,
+            "author":           self.author,
+            "wallet_primary":   self.wallet_primary,
+            "wallet_secondary": self.wallet_secondary,
+        }, sort_keys=True, separators=(",", ":"))
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "event_id":         self.event_id,
+            "timestamp_utc":    self.timestamp_utc,
+            "actor":            self.actor,
+            "action":           self.action,
+            "resource":         self.resource,
+            "metadata":         self.metadata,
+            "hashes":           self.hashes,
+            "seal":             self.seal,
+            "author":           self.author,
+            "wallet_primary":   self.wallet_primary,
+            "wallet_secondary": self.wallet_secondary,
+            "node":             NODE,
+            "version":          VERSION,
+        }
+
+    def to_json(self, indent: int = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent)
+
+    def verify(self) -> bool:
+        recomputed = compute_triple_hash(self._canonical_payload())
+        return (
+            recomputed["sha256"]    == self.hashes["sha256"]
+            and recomputed["sha512"]    == self.hashes["sha512"]
+            and recomputed["keccak256"] == self.hashes["keccak256"]
+        )
+
+
+# ---------------------------------------------------------------------------
+# Audit Trail
+# ---------------------------------------------------------------------------
+
+class AuditTrail:
+    """
+    In-memory append-only audit trail with automatic QR receipt generation.
+
+    Usage
+    -----
+        trail = AuditTrail(session_id="sess-001")
+        trail.log(actor="user:alice", action="QUERY", resource="model:claude")
+        trail.log(actor="system", action="RESPONSE", resource="model:claude",
+                  metadata={"tokens": 512, "latency_ms": 342})
+
+        # Save JSON artifact
+        trail.save("audit_output.json")
+
+        # Generate QR receipt HTML (auto-issued on save if auto_receipt=True)
+        receipt = trail.generate_qr_receipt()
+        receipt.save_html("receipt.html")
+    """
+
+    def __init__(self, session_id: Optional[str] = None,
+                 auto_receipt: bool = True) -> None:
+        self.session_id   = session_id or str(uuid.uuid4())
+        self.created_utc  = datetime.now(timezone.utc).isoformat()
+        self.entries: List[AuditEntry] = []
+        self.seal         = SEAL
+        self.author       = AUTHOR
+        self.wallet_primary   = WALLET_PRIMARY
+        self.wallet_secondary = WALLET_SECONDARY
+        self.auto_receipt = auto_receipt
+
+    def log(self, actor: str, action: str, resource: str,
+            metadata: Optional[Dict[str, Any]] = None) -> AuditEntry:
+        entry = AuditEntry(actor=actor, action=action,
+                           resource=resource, metadata=metadata)
+        self.entries.append(entry)
+        return entry
+
+    def verify_all(self) -> Dict[str, Any]:
+        results = [{"event_id": e.event_id, "valid": e.verify(),
+                    "timestamp_utc": e.timestamp_utc} for e in self.entries]
+        total  = len(results)
+        passed = sum(1 for r in results if r["valid"])
+        return {
+            "session_id":   self.session_id,
+            "total_entries": total,
+            "passed":        passed,
+            "failed":        total - passed,
+            "results":       results,
+        }
+
+    def chain_hash(self) -> str:
+        combined = "".join(e.hashes["sha256"] for e in self.entries)
+        return sha256_hex(combined) if combined else sha256_hex("EMPTY")
+
+    def export_dict(self) -> Dict[str, Any]:
+        return {
+            "session_id":    self.session_id,
+            "created_utc":   self.created_utc,
+            "exported_utc":  datetime.now(timezone.utc).isoformat(),
+            "total_entries": len(self.entries),
+            "chain_hash":    self.chain_hash(),
+            "seal":          self.seal,
+            "author":        self.author,
+            "wallet_primary":   self.wallet_primary,
+            "wallet_secondary": self.wallet_secondary,
+            "node":          NODE,
+            "version":       VERSION,
+            "entries":       [e.to_dict() for e in self.entries],
+        }
+
+    def export_json(self, indent: int = 2) -> str:
+        return json.dumps(self.export_dict(), indent=indent)
+
+    def save(self, path: str) -> str:
+        """Save trail JSON. Auto-issues QR receipt alongside if auto_receipt=True."""
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(self.export_json())
+        if self.auto_receipt:
+            receipt_path = path.rsplit(".", 1)[0] + "_receipt.html"
+            receipt = self.generate_qr_receipt()
+            receipt.save_html(receipt_path)
+        return path
+
+    def generate_qr_receipt(self) -> "AuditReceipt":
+        """Generate a sovereign QR audit receipt for this trail."""
+        return AuditReceipt(
+            session_id   = self.session_id,
+            chain_hash   = self.chain_hash(),
+            total_entries= len(self.entries),
+            created_utc  = self.created_utc,
+            issued_utc   = datetime.now(timezone.utc).isoformat(),
+            seal         = self.seal,
+            author       = self.author,
+            wallet_primary   = self.wallet_primary,
+            wallet_secondary = self.wallet_secondary,
+            verify_report= self.verify_all(),
+        )
+
+    def __len__(self) -> int:
+        return len(self.entries)
+
+    def __repr__(self) -> str:
+        return (f"AuditTrail(session_id={self.session_id!r}, "
+                f"entries={len(self.entries)}, seal={self.seal!r})")
+
+
+# ---------------------------------------------------------------------------
+# Audit Receipt
+# ---------------------------------------------------------------------------
+
+class AuditReceipt:
+    """
+    Sovereign QR Audit Receipt — auto-issued on AuditTrail.save().
+
+    The receipt encodes a compact JSON payload into a QR code and renders
+    it as a light-mode, mobile-friendly HTML (max-width 420px, portrait).
+
+    The QR payload contains:
+        session_id, chain_hash, total_entries, issued_utc,
+        seal, author, wallet_primary, wallet_secondary, node
+
+    The receipt HTML is designed for:
+        - Physical printing / scanning
+        - IPFS pinning as a sovereign artifact
+        - Email / PDF attachment
+        - Vercel / Netlify deployment
+    """
+
+    def __init__(self, session_id: str, chain_hash: str, total_entries: int,
+                 created_utc: str, issued_utc: str, seal: str, author: str,
+                 wallet_primary: str, wallet_secondary: str,
+                 verify_report: Optional[Dict] = None) -> None:
+        self.session_id    = session_id
+        self.chain_hash    = chain_hash
+        self.total_entries = total_entries
+        self.created_utc   = created_utc
+        self.issued_utc    = issued_utc
+        self.seal          = seal
+        self.author        = author
+        self.wallet_primary    = wallet_primary
+        self.wallet_secondary  = wallet_secondary
+        self.verify_report = verify_report or {}
+        self.node          = NODE
+        self.version       = VERSION
+
+        # Build compact QR payload — kept under 174 bytes (QR v10 L capacity)
+        # Full credential detail is displayed in the receipt HTML body.
+        # QR encodes the verifiable fingerprint: session prefix, chain hash prefix,
+        # entry count, seal, and author — sufficient for independent verification.
+        self.qr_payload = json.dumps({
+            "T":    "AUDIT-EMBED",
+            "S":    self.session_id[:16],
+            "H":    self.chain_hash[:32],
+            "N":    self.total_entries,
+            "SEAL": self.seal,
+            "A":    self.author,
+            "W1":   self.wallet_primary[:10] + "…" + self.wallet_primary[-5:],
+            "W2":   self.wallet_secondary[:10] + "…" + self.wallet_secondary[-5:],
+            "V":    self.version,
+        }, separators=(",", ":"))
+
+        # Generate QR SVG
+        self.qr_svg = encode_to_svg(
+            self.qr_payload,
+            ec_level    = "M",
+            module_size = 5,
+            quiet       = 3,
+            dark        = "#0a0a0f",
+            light       = "#ffffff",
+        )
+        self.qr_b64 = "data:image/svg+xml;base64," + base64.b64encode(
+            self.qr_svg.encode()).decode()
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "type":            "AUDIT_RECEIPT",
+            "session_id":      self.session_id,
+            "chain_hash":      self.chain_hash,
+            "total_entries":   self.total_entries,
+            "created_utc":     self.created_utc,
+            "issued_utc":      self.issued_utc,
+            "seal":            self.seal,
+            "author":          self.author,
+            "wallet_primary":  self.wallet_primary,
+            "wallet_secondary":self.wallet_secondary,
+            "node":            self.node,
+            "version":         self.version,
+            "verify_report":   self.verify_report,
+            "qr_payload":      self.qr_payload,
+        }
+
+    def to_json(self, indent: int = 2) -> str:
+        return json.dumps(self.to_dict(), indent=indent)
+
+    def save_html(self, path: str) -> str:
+        """Save receipt as light-mode mobile HTML. Returns file path."""
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(self.render_html())
+        return path
+
+    def save_svg(self, path: str) -> str:
+        """Save raw QR SVG. Returns file path."""
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(self.qr_svg)
+        return path
+
+    def render_html(self) -> str:
+        passed = self.verify_report.get("passed", self.total_entries)
+        failed = self.verify_report.get("failed", 0)
+        status_color = "#16a34a" if failed == 0 else "#dc2626"
+        status_text  = "ALL ENTRIES VERIFIED" if failed == 0 else f"{failed} FAILED"
+
+        # Truncate long values for display
+        def trunc(s, n=20):
+            return s[:n] + "…" if len(s) > n else s
+
+        return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Audit Receipt — {self.session_id[:12]}…</title>
+<style>
+  *,*::before,*::after{{box-sizing:border-box;margin:0;padding:0;}}
+  body{{
+    background:#f8fafc;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    font-size:13px;
+    color:#1e293b;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    min-height:100vh;
+    padding:16px 8px 32px;
+  }}
+  .card{{
+    background:#fff;
+    border:1px solid #e2e8f0;
+    border-radius:4px;
+    width:100%;
+    max-width:420px;
+    box-shadow:0 2px 12px rgba(0,0,0,0.07);
+    overflow:hidden;
+  }}
+  .header{{
+    background:#0a0a0f;
+    color:#fff;
+    padding:18px 18px 14px;
+    text-align:center;
+  }}
+  .header .node-tag{{
+    font-family:'Courier New',monospace;
+    font-size:9px;
+    letter-spacing:0.18em;
+    color:#00e5ff;
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }}
+  .header h1{{
+    font-family:'Courier New',monospace;
+    font-size:17px;
+    font-weight:700;
+    letter-spacing:0.06em;
+    color:#fff;
+    margin-bottom:2px;
+  }}
+  .header .subtitle{{
+    font-family:'Courier New',monospace;
+    font-size:9px;
+    color:#64748b;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+  }}
+  .qr-zone{{
+    background:#fff;
+    padding:18px;
+    text-align:center;
+    border-bottom:1px solid #e2e8f0;
+  }}
+  .qr-zone img{{
+    width:200px;
+    height:200px;
+    display:block;
+    margin:0 auto 8px;
+    image-rendering:pixelated;
+  }}
+  .qr-label{{
+    font-family:'Courier New',monospace;
+    font-size:8px;
+    color:#94a3b8;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+  }}
+  .status-bar{{
+    background:{status_color};
+    color:#fff;
+    text-align:center;
+    padding:7px;
+    font-family:'Courier New',monospace;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:0.15em;
+  }}
+  .data-section{{
+    padding:14px 16px;
+    border-bottom:1px solid #f1f5f9;
+  }}
+  .data-section:last-of-type{{border-bottom:none;}}
+  .section-title{{
+    font-family:'Courier New',monospace;
+    font-size:8px;
+    color:#94a3b8;
+    letter-spacing:0.2em;
+    text-transform:uppercase;
+    margin-bottom:8px;
+    padding-bottom:4px;
+    border-bottom:1px solid #f1f5f9;
+  }}
+  .data-row{{
+    display:grid;
+    grid-template-columns:120px 1fr;
+    gap:4px;
+    margin-bottom:5px;
+    align-items:start;
+  }}
+  .data-key{{
+    font-family:'Courier New',monospace;
+    font-size:9px;
+    color:#94a3b8;
+    letter-spacing:0.06em;
+    padding-top:1px;
+  }}
+  .data-val{{
+    font-family:'Courier New',monospace;
+    font-size:9px;
+    color:#1e293b;
+    word-break:break-all;
+    line-height:1.4;
+  }}
+  .data-val.accent{{color:#0284c7;}}
+  .data-val.green{{color:#16a34a;font-weight:700;}}
+  .data-val.amber{{color:#d97706;}}
+  .hash-block{{
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    border-left:3px solid #0284c7;
+    padding:10px 12px;
+    margin-top:8px;
+  }}
+  .hash-row{{margin-bottom:6px;}}
+  .hash-row:last-child{{margin-bottom:0;}}
+  .hash-alg{{
+    font-family:'Courier New',monospace;
+    font-size:7px;
+    color:#94a3b8;
+    letter-spacing:0.14em;
+    margin-bottom:2px;
+  }}
+  .hash-val{{
+    font-family:'Courier New',monospace;
+    font-size:8px;
+    color:#0f172a;
+    word-break:break-all;
+    line-height:1.4;
+  }}
+  .sip-block{{
+    background:#fef2f2;
+    border-top:2px solid #ef4444;
+    padding:10px 16px;
+    font-family:'Courier New',monospace;
+    font-size:8px;
+    color:#991b1b;
+    line-height:1.7;
+    letter-spacing:0.04em;
+    text-align:center;
+  }}
+  .footer{{
+    background:#0a0a0f;
+    padding:12px 16px;
+    text-align:center;
+    font-family:'Courier New',monospace;
+    font-size:8px;
+    color:#475569;
+    line-height:1.9;
+    letter-spacing:0.06em;
+  }}
+  .footer .eternal{{
+    color:#00e5ff;
+    font-weight:700;
+    letter-spacing:0.18em;
+    margin-top:4px;
+  }}
+  @media print{{
+    body{{background:#fff;padding:0;}}
+    .card{{box-shadow:none;border:none;max-width:100%;}}
+  }}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div class="header">
+    <div class="node-tag">Node 2 of 8 &nbsp;|&nbsp; AI IDENTITY SUITE™</div>
+    <h1>AUDIT RECEIPT</h1>
+    <div class="subtitle">AUDIT TRAIL EMBED™ &nbsp;·&nbsp; v{self.version}</div>
+  </div>
+
+  <div class="qr-zone">
+    <img src="{self.qr_b64}" alt="Audit Receipt QR Code">
+    <div class="qr-label">Scan to verify · MintProofDAO™ Seal {self.seal}</div>
+  </div>
+
+  <div class="status-bar">&#9679; {status_text} &nbsp;·&nbsp; {passed}/{self.total_entries} ENTRIES</div>
+
+  <div class="data-section">
+    <div class="section-title">Session</div>
+    <div class="data-row">
+      <span class="data-key">SESSION ID</span>
+      <span class="data-val accent">{self.session_id}</span>
+    </div>
+    <div class="data-row">
+      <span class="data-key">CREATED UTC</span>
+      <span class="data-val">{self.cr
